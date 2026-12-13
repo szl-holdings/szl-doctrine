@@ -25,6 +25,10 @@
 [Product](https://a-11-oy.com) · [GitHub organization](https://github.com/szl-holdings)
 <!-- /szl:header -->
 
+## Scope and data boundary
+
+This repository is a static governance contract, not a product runtime. It tracks governance constants and CI guard definitions and does not run product policy or mint receipts. The README excerpt provides no patient data, PHI, clinical-use, or synthetic-only boundary; those properties are UNKNOWN.
+
 ## 💡 Why it matters
 
 It publishes the locked doctrine contract, a repository-local naming guard, and workflow callers
