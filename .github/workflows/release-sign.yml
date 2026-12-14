@@ -39,7 +39,7 @@ jobs:
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: v3.1.6
+          cosign-release: v2.6.6
 
       - name: Generate release manifest
         run: |
@@ -122,8 +122,19 @@ jobs:
               printf '%s\n' 'SIGN_UPLOAD_MODE=append' >> "$GITHUB_ENV"
               ;;
             true:true:true)
-              reuse_existing_manifest
-              printf '%s\n' 'SIGN_UPLOAD_MODE=complete' >> "$GITHUB_ENV"
+              download_dir="$(mktemp -d)"
+              gh release download "$tag" \
+                --pattern release-manifest.json \
+                --dir "$download_dir"
+              existing_head_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["head_sha"])' "$download_dir/release-manifest.json")"
+              if [ "$existing_head_sha" = "$head_sha" ]; then
+                mv "$download_dir/release-manifest.json" release-manifest.json
+                printf '%s\n' 'SIGN_UPLOAD_MODE=complete' >> "$GITHUB_ENV"
+              else
+                printf '%s\n' 'Existing signing assets are stale; replacing them using the freshly generated manifest.'
+                printf '%s\n' 'SIGN_UPLOAD_MODE=replace' >> "$GITHUB_ENV"
+              fi
+              rm -rf "$download_dir"
               ;;
             *)
               printf '%s\n' 'Partial signing assets detected; regenerating the complete asset set.'
@@ -132,9 +143,23 @@ jobs:
           esac
 
       - name: Sign manifest with keyless cosign
+        if: env.SIGN_UPLOAD_MODE != 'complete'
         run: |
           set -euo pipefail
           cosign sign-blob --yes --output-signature release-manifest.json.sig --output-certificate release-manifest.json.crt release-manifest.json
+
+      - name: Verify signed manifest
+        if: env.SIGN_UPLOAD_MODE != 'complete'
+        run: |
+          set -euo pipefail
+          escaped_tag="$(printf '%s' "$GITHUB_REF_NAME" | sed 's/[][\.*^$()+?{|}]/\\&/g')"
+          identity_regexp="$(printf '^https://github[.]com/%s/[.]github/workflows/release-sign[.]yml@refs/tags/%s$' "$GITHUB_REPOSITORY" "$escaped_tag")"
+          cosign verify-blob \
+            --certificate release-manifest.json.crt \
+            --certificate-identity-regexp "$identity_regexp" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --signature release-manifest.json.sig \
+            release-manifest.json
 
       - name: Upload signing assets
         env:
