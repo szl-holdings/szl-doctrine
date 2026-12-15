@@ -134,7 +134,7 @@ jobs:
       - name: Sign manifest with keyless cosign
         run: |
           set -euo pipefail
-          cosign sign-blob --yes --output-signature release-manifest.json.sig --output-certificate release-manifest.json.crt release-manifest.json
+          cosign sign-blob --yes --new-bundle-format=false --use-signing-config=false --output-signature release-manifest.json.sig --output-certificate release-manifest.json.crt release-manifest.json
 
       - name: Upload signing assets
         env:
