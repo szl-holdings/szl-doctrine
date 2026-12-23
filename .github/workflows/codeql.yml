@@ -19,7 +19,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: szl-holdings/.github/.github/workflows/reusable-codeql.yml@ebd2128c691b850c84438b671fbb512945933776
+    uses: szl-holdings/.github/.github/workflows/reusable-codeql.yml@eed75c1fa96820e5de0b98896f91bf02a3451026
     with:
       languages: '["python"]'
     secrets: inherit
